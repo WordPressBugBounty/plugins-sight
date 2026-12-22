@@ -1,9 +1,9 @@
 === Sight – Professional Image Gallery and Portfolio ===
 Tags: portfolio, gallery, image, projects, responsive
-Requires at least: 4.0
-Tested up to: 7.0
+Requires at least: 5.0
+Tested up to: 7.2
 Requires PHP: 5.4
-Stable tag: 1.1.8
+Stable tag: 1.1.9
 Contributors: codesupplyco
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -54,7 +54,23 @@ Sight isn't just a plugin — it's designed to work with you as a partner to hel
 
 Get Sight now to supercharge your professional work.
 
+== External services ==
+
+Sight can play a YouTube video as the background of a portfolio item. A video is set in the item's video settings.
+
+When a page shows a portfolio item with a YouTube video, the visitor's browser loads the YouTube IFrame Player API from youtube.com and plays the video from YouTube. YouTube receives the visitor's IP address, browser details and the ID of the video. Nothing is loaded from YouTube on pages without such an item.
+
+The service is provided by Google: [YouTube Terms of Service](https://www.youtube.com/t/terms), [Google Privacy Policy](https://policies.google.com/privacy).
+
 == Changelog ==
+
+= 1.1.9 =
+* Security fix.
+* Improved output escaping.
+* Password protected posts no longer show their text in a portfolio until the password is entered.
+* Added the External services section to the readme.
+* Added compatibility with WordPress 7.2.
+* Requires WordPress 5.0 or newer.
 
 = 1.1.8 =
 * Improved plugin security: direct file access protection, request input sanitization, and nonce verification on the Elementor editor AJAX endpoints.

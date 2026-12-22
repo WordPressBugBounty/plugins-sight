@@ -238,6 +238,11 @@ if ( ! function_exists( 'sight_get_the_excerpt' ) ) {
 			return '';
 		}
 
+		// Show nothing of a password protected post until its password is entered, as core's excerpt does.
+		if ( post_password_required( $post ) ) {
+			return '';
+		}
+
 		$excerpt = $post->post_excerpt;
 
 		if ( ! $excerpt ) {
@@ -306,6 +311,86 @@ if ( ! function_exists( 'sight_get_post_types_stack' ) ) {
 		}
 
 		return $stack ? $stack : array();
+	}
+}
+
+if ( ! function_exists( 'sight_is_portfolio_post_type' ) ) {
+	/**
+	 * Whether a portfolio may list posts of a post type: one the site shows to visitors.
+	 *
+	 * @param string $post_type The post type name.
+	 * @return bool
+	 */
+	function sight_is_portfolio_post_type( $post_type ) {
+		if ( ! is_string( $post_type ) || '' === $post_type ) {
+			return false;
+		}
+
+		// The projects, even on sites that turned off their single pages.
+		if ( 'sight-projects' === $post_type ) {
+			return true;
+		}
+
+		$post_type_object = get_post_type_object( $post_type );
+
+		return $post_type_object && is_post_type_viewable( $post_type_object );
+	}
+}
+
+if ( ! function_exists( 'sight_portfolio_post_statuses' ) ) {
+	/**
+	 * The post statuses a portfolio lists, with 'perm' => 'readable': the public
+	 * ones, and for logged-in users the private posts they may read. That is what
+	 * WP_Query lists on the front end; in an admin context, such as admin-ajax
+	 * requests or the Elementor editor, it would add drafts, pending and scheduled posts.
+	 *
+	 * @return array
+	 */
+	function sight_portfolio_post_statuses() {
+		$statuses = get_post_stati( array( 'public' => true ) );
+
+		// Only the core status: WP_Query applies 'perm' => 'readable' to 'private' alone.
+		if ( is_user_logged_in() ) {
+			$statuses[] = 'private';
+		}
+
+		return array_values( array_unique( $statuses ) );
+	}
+}
+
+if ( ! function_exists( 'sight_is_editor_render' ) ) {
+	/**
+	 * Whether a logged-in user renders the portfolio in an editor: the block editor,
+	 * a post preview or the Elementor editor.
+	 *
+	 * @return bool
+	 */
+	function sight_is_editor_render() {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+
+		if ( ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || wp_doing_ajax() || is_preview() ) {
+			return true;
+		}
+
+		return class_exists( 'Elementor\\Plugin' ) && isset( \Elementor\Plugin::$instance->preview ) && \Elementor\Plugin::$instance->preview->is_preview_mode();
+	}
+}
+
+if ( ! function_exists( 'sight_user_can_see_attachment' ) ) {
+	/**
+	 * Whether the current user may see an image in an editor: its post, if it has
+	 * one, is a post the user may read. Drafts and private posts of other users
+	 * are not.
+	 *
+	 * @param int $attachment_id The attachment id.
+	 * @return bool
+	 */
+	function sight_user_can_see_attachment( $attachment_id ) {
+		$parent_id = wp_get_post_parent_id( $attachment_id );
+
+		return ! $parent_id || current_user_can( 'read_post', $parent_id );
 	}
 }
 
@@ -473,7 +558,7 @@ if ( ! function_exists( 'sight_get_video_background' ) ) {
 					<div class="sight-portfolio-video-inner"></div>
 				<?php } else { ?>
 					<video class="sight-portfolio-video-inner" loop muted>
-						<source src="<?php echo esc_attr( $local_url ); ?>" type="video/webm" />
+						<source src="<?php echo esc_url( $local_url ); ?>" type="video/webm" />
 					</video>
 				<?php } ?>
 
@@ -502,6 +587,25 @@ if ( ! function_exists( 'sight_get_video_background' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sight_sanitize_css_value' ) ) {
+	/**
+	 * Sanitize a value printed into a CSS declaration (a color or a font size).
+	 *
+	 * Removes the characters that could end the declaration or the style element,
+	 * so a value can't add rules of its own. Valid values are kept as they are.
+	 *
+	 * @param string $value The value.
+	 * @return string
+	 */
+	function sight_sanitize_css_value( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+
+		return str_replace( array( ';', '{', '}', '<', '>', '\\', '&', '"', "'" ), '', (string) $value );
+	}
+}
+
 if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 	/**
 	 * Callback used to render style for portfolio.
@@ -511,13 +615,16 @@ if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 	 * @param string $id         The id.
 	 */
 	function sight_portfolio_render_style( $attributes, $options, $id ) {
+		// Block and widget ids are letters and digits: keep the selector to them.
+		$id = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $id );
+
 		ob_start();
 
 		// Heading Font Size.
 		if ( isset( $attributes['typography_heading'] ) && $attributes['typography_heading'] ) {
 			?>
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__heading {
-				font-size: <?php echo esc_attr( $attributes['typography_heading'] ); ?> !important;
+				font-size: <?php echo esc_attr( sight_sanitize_css_value( $attributes['typography_heading'] ) ); ?> !important;
 			}
 			<?php
 		}
@@ -526,7 +633,7 @@ if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 		if ( isset( $attributes['typography_caption'] ) && $attributes['typography_caption'] ) {
 			?>
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__caption {
-				font-size: <?php echo esc_attr( $attributes['typography_caption'] ); ?> !important;
+				font-size: <?php echo esc_attr( sight_sanitize_css_value( $attributes['typography_caption'] ) ); ?> !important;
 			}
 			<?php
 		}
@@ -536,7 +643,7 @@ if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 			?>
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__heading,
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__heading a {
-				color: <?php echo esc_attr( $attributes['color_heading'] ); ?> !important;
+				color: <?php echo esc_attr( sight_sanitize_css_value( $attributes['color_heading'] ) ); ?> !important;
 			}
 			<?php
 		}
@@ -545,7 +652,7 @@ if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 		if ( isset( $attributes['color_heading_hover'] ) && $attributes['color_heading_hover'] ) {
 			?>
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__heading a:hover {
-				color: <?php echo esc_attr( $attributes['color_heading_hover'] ); ?> !important;
+				color: <?php echo esc_attr( sight_sanitize_css_value( $attributes['color_heading_hover'] ) ); ?> !important;
 			}
 			<?php
 		}
@@ -554,7 +661,7 @@ if ( ! function_exists( 'sight_portfolio_render_style' ) ) {
 		if ( isset( $attributes['color_caption'] ) && $attributes['color_caption'] ) {
 			?>
 			.sight-block-portfolio-id-{id} .sight-portfolio-entry__caption {
-				color: <?php echo esc_attr( $attributes['color_caption'] ); ?> !important;
+				color: <?php echo esc_attr( sight_sanitize_css_value( $attributes['color_caption'] ) ); ?> !important;
 			}
 			<?php
 		}

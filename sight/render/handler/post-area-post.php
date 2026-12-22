@@ -25,7 +25,8 @@ if ( ! function_exists( 'sight_render_handler_post' ) ) {
 	function sight_render_handler_post( $attributes, $options ) {
 		$class_name = sight_portfolio_area_classes( $attributes, $options );
 
-		if ( $attributes['custom_post'] ) {
+		// In an editor, show the images of a post only to users who may read the post.
+		if ( $attributes['custom_post'] && ( ! sight_is_editor_render() || current_user_can( 'read_post', $attributes['custom_post'] ) ) ) {
 			$attachments = get_attached_media( 'image', $attributes['custom_post'] );
 
 			if ( $attachments && count( $attachments ) > $attributes['number_items'] ) {

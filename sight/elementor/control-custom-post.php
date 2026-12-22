@@ -54,7 +54,7 @@ class Sight_Control_Custom_Post extends Base_Data_Control {
 			<div class="elementor-control-input-wrapper">
 				<select name="eae-file-link" class="elementor-control-tag-area" title="{{ data.title }}" data-setting="{{ data.name }}" id="<?php echo esc_attr( $control_uid ); ?>">
 					<# if ( data.controlValue ) { #>
-						<option value="{{ data.controlValue }}" selected="selected">{{{ data.controlValue }}}</div>
+						<option value="{{ data.controlValue }}" selected="selected">{{ data.controlValue }}</option>
 					<# } #>
 				</select>
 			</div>

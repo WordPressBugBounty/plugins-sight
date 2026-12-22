@@ -49,7 +49,7 @@ msgstr ""
 msgid "Full"
 msgstr ""
 
-#: core/core-plugin-functions.php:487
+#: core/core-plugin-functions.php:572
 msgid "View on YouTube"
 msgstr ""
 
@@ -125,7 +125,7 @@ msgstr ""
 msgid "Not found in Trash"
 msgstr ""
 
-#: core/core-register-post-types.php:66, core/core-register-post-types.php:67, core/core-register-post-types.php:77, elementor/widget-portfolio.php:163, render/handler/post-area-projects.php:111
+#: core/core-register-post-types.php:66, core/core-register-post-types.php:67, core/core-register-post-types.php:77, elementor/widget-portfolio.php:163, render/handler/post-area-projects.php:122
 msgid "Categories"
 msgstr ""
 
@@ -169,11 +169,11 @@ msgstr ""
 msgid "Custom Post"
 msgstr ""
 
-#: elementor/widget-portfolio.php:47, gutenberg/block-portfolio.php:486
+#: elementor/widget-portfolio.php:47, gutenberg/block-portfolio.php:485
 msgid "Portfolio"
 msgstr ""
 
-#: elementor/widget-portfolio.php:87, gutenberg/block-portfolio.php:35
+#: elementor/widget-portfolio.php:87, gutenberg/block-portfolio.php:34
 msgid "Standard"
 msgstr ""
 
@@ -473,11 +473,11 @@ msgstr ""
 msgid "View Media"
 msgstr ""
 
-#: render/sight-load-more.php:110
+#: render/sight-load-more.php:231
 msgid "Load more"
 msgstr ""
 
-#: render/sight-load-more.php:111, render/sight-render.php:59
+#: render/sight-load-more.php:232, render/sight-render.php:59
 msgid "Loading"
 msgstr ""
 
@@ -501,6 +501,6 @@ msgstr ""
 msgid "It looks like your portfolio is empty. Please add new projects to your portfolio."
 msgstr ""
 
-#: render/handler/post-area-projects.php:117
+#: render/handler/post-area-projects.php:128
 msgid "All"
 msgstr ""

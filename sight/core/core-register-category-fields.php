@@ -39,7 +39,7 @@ class Sight_Category_Fields {
 			<div class="form-field">
 				<label><?php esc_html_e( 'Featured Image', 'sight' ); ?></label>
 
-				<div class="sight-featured-image" data-frame-title="<?php esc_html_e( 'Select or upload image', 'sight' ); ?>" data-frame-btn-text="<?php esc_html_e( 'Set image', 'sight' ); ?>">
+				<div class="sight-featured-image" data-frame-title="<?php esc_attr_e( 'Select or upload image', 'sight' ); ?>" data-frame-btn-text="<?php esc_attr_e( 'Set image', 'sight' ); ?>">
 					<p class="uploaded-img-box">
 						<span class="sight-uploaded-image"></span>
 						<input id="sight_featured_image" class="sight-uploaded-img-id" name="sight_featured_image" type="hidden"/>
@@ -70,7 +70,7 @@ class Sight_Category_Fields {
 				<label for="sight_featured_image"><?php esc_html_e( 'Featured Image', 'sight' ); ?></label>
 			</th>
 			<td>
-				<div class="sight-featured-image" data-frame-title="<?php esc_html_e( 'Select or upload image', 'sight' ); ?>" data-frame-btn-text="<?php esc_html_e( 'Set image', 'sight' ); ?>">
+				<div class="sight-featured-image" data-frame-title="<?php esc_attr_e( 'Select or upload image', 'sight' ); ?>" data-frame-btn-text="<?php esc_attr_e( 'Set image', 'sight' ); ?>">
 					<p class="uploaded-img-box">
 						<span class="sight-uploaded-image">
 							<?php if ( $sight_featured_image ) : ?>

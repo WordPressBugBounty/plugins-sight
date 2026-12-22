@@ -25,6 +25,11 @@ if ( ! function_exists( 'sight_render_handler_custom' ) ) {
 	function sight_render_handler_custom( $attributes, $options ) {
 		$class_name = sight_portfolio_area_classes( $attributes, $options );
 
+		// In an editor, show only the images the user may see.
+		if ( $attributes['custom_images'] && sight_is_editor_render() ) {
+			$attributes['custom_images'] = array_values( array_filter( (array) $attributes['custom_images'], 'sight_user_can_see_attachment' ) );
+		}
+
 		if ( $attributes['custom_images'] && count( $attributes['custom_images'] ) > $attributes['number_items'] ) {
 			$attributes['custom_images'] = array_slice( $attributes['custom_images'], 0, $attributes['number_items'] );
 		}

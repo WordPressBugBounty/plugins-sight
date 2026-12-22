@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sight – Professional Image Gallery and Portfolio
  * Description:       Beautiful responsive galleries and portfolio of your work.
- * Version:           1.1.8
+ * Version:           1.1.9
  * Author:            Code Supply Co.
  * Author URI:        https://codesupply.co
  * License:           GPL-2.0+
@@ -42,11 +42,6 @@ function sight_deactivate() {
 	do_action( 'sight_plugin_deactivation' );
 }
 register_deactivation_hook( __FILE__, 'sight_deactivate' );
-
-/**
- * Language
- */
-load_plugin_textdomain( 'sight', false, plugin_basename( SIGHT_PATH ) . '/languages' );
 
 /**
  * The core plugin class that is used to define internationalization,

@@ -5,6 +5,10 @@
  * @package Sight
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Class Utils Is Field Visible.
  */

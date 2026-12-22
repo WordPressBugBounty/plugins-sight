@@ -153,14 +153,18 @@ __webpack_require__.r(__webpack_exports__);
         image: {
           titleSrc: function titleSrc(item) {
             var entry = item.el.closest('.sight-portfolio-entry');
+            var text;
 
             if ($(entry).hasClass('sight-portfolio-entry-custom')) {
-              return $(entry).find('.sight-portfolio-entry__caption').text();
+              text = $(entry).find('.sight-portfolio-entry__caption').text();
             } else if ($(entry).hasClass('sight-portfolio-entry-post')) {
-              return $(entry).find('.sight-portfolio-entry__caption').text();
+              text = $(entry).find('.sight-portfolio-entry__caption').text();
             } else {
-              return $(entry).find('.sight-portfolio-entry__heading').text();
-            }
+              text = $(entry).find('.sight-portfolio-entry__heading').text();
+            } // The lightbox inserts the title as HTML: pass it the text escaped.
+
+
+            return $('<div>').text(text).html();
           }
         }
       });

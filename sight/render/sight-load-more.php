@@ -31,6 +31,125 @@ if ( ! function_exists( 'sight_doing_ajax_load_more' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sight_portfolio_load_more_clean_query_vars' ) ) {
+	/**
+	 * Rebuild the query vars of a load more request.
+	 *
+	 * A portfolio area prints its query, and the load more request sends it back,
+	 * so pages served from a page cache keep working. The request comes from the
+	 * browser, though: only the query vars a portfolio area sets are kept, each
+	 * cast to its type or checked against the values it can take. Everything else,
+	 * such as date or meta queries and post statuses, is dropped.
+	 *
+	 * @param array $vars The query vars sent with the request.
+	 * @return array|false The query vars, or false if they ask for a post type that
+	 *                     a portfolio can't show.
+	 */
+	function sight_portfolio_load_more_clean_query_vars( $vars ) {
+		$vars  = is_array( $vars ) ? $vars : array();
+		$clean = array();
+
+		// Post type: one the site shows to visitors.
+		if ( isset( $vars['post_type'] ) ) {
+			if ( ! sight_is_portfolio_post_type( $vars['post_type'] ) ) {
+				return false;
+			}
+			$clean['post_type'] = $vars['post_type'];
+		}
+
+		if ( isset( $vars['ignore_sticky_posts'] ) && is_scalar( $vars['ignore_sticky_posts'] ) ) {
+			$clean['ignore_sticky_posts'] = (bool) $vars['ignore_sticky_posts'];
+		}
+
+		if ( isset( $vars['offset'] ) && is_scalar( $vars['offset'] ) ) {
+			$clean['offset'] = absint( $vars['offset'] );
+		}
+
+		if ( isset( $vars['author'] ) && is_scalar( $vars['author'] ) && absint( $vars['author'] ) ) {
+			$clean['author'] = absint( $vars['author'] );
+		}
+
+		// Order: the values the block and the widget offer, and the post views plugins.
+		$orderby = array( 'date', 'modified', 'title', 'rand', 'views', 'comment_count', 'ID', 'post_views', 'pk_post_views', 'menu_order', 'name', 'none' );
+
+		if ( isset( $vars['orderby'] ) && is_string( $vars['orderby'] ) && in_array( $vars['orderby'], $orderby, true ) ) {
+			$clean['orderby'] = $vars['orderby'];
+		}
+
+		if ( isset( $vars['order'] ) && is_string( $vars['order'] ) && in_array( strtoupper( $vars['order'] ), array( 'ASC', 'DESC' ), true ) ) {
+			$clean['order'] = strtoupper( $vars['order'] );
+		}
+
+		// The post views plugins: only whether to keep posts without views.
+		if ( isset( $vars['views_query']['hide_empty'] ) && is_scalar( $vars['views_query']['hide_empty'] ) ) {
+			$clean['views_query'] = array(
+				'hide_empty' => (bool) $vars['views_query']['hide_empty'],
+			);
+		}
+
+		// Categories: plain clauses on the post type's taxonomies.
+		if ( isset( $vars['tax_query'] ) && is_array( $vars['tax_query'] ) ) {
+			$tax_query = array();
+
+			foreach ( $vars['tax_query'] as $key => $clause ) {
+				if ( 'relation' === $key ) {
+					if ( is_string( $clause ) && in_array( strtoupper( $clause ), array( 'AND', 'OR' ), true ) ) {
+						$tax_query['relation'] = strtoupper( $clause );
+					}
+					continue;
+				}
+
+				if ( ! is_array( $clause ) || ! isset( $clause['taxonomy'] ) || ! is_string( $clause['taxonomy'] ) || ! taxonomy_exists( $clause['taxonomy'] ) ) {
+					continue;
+				}
+
+				if ( isset( $clean['post_type'] ) && ! is_object_in_taxonomy( $clean['post_type'], $clause['taxonomy'] ) ) {
+					continue;
+				}
+
+				$field = isset( $clause['field'] ) && is_string( $clause['field'] ) ? $clause['field'] : 'term_id';
+
+				if ( ! in_array( $field, array( 'term_id', 'id', 'slug', 'name', 'term_taxonomy_id' ), true ) ) {
+					continue;
+				}
+
+				$terms = isset( $clause['terms'] ) ? array_filter( (array) $clause['terms'], 'is_scalar' ) : array();
+
+				if ( in_array( $field, array( 'term_id', 'id', 'term_taxonomy_id' ), true ) ) {
+					$terms = array_map( 'absint', $terms );
+				} else {
+					$terms = array_map( 'strval', $terms );
+				}
+
+				$operator = isset( $clause['operator'] ) && is_string( $clause['operator'] ) ? strtoupper( $clause['operator'] ) : 'IN';
+
+				if ( ! in_array( $operator, array( 'IN', 'NOT IN', 'AND', 'EXISTS', 'NOT EXISTS' ), true ) ) {
+					continue;
+				}
+
+				$tax_query[] = array(
+					'taxonomy'         => $clause['taxonomy'],
+					'field'            => $field,
+					'terms'            => array_values( $terms ),
+					'operator'         => $operator,
+					'include_children' => isset( $clause['include_children'] ) && is_scalar( $clause['include_children'] ) ? (bool) $clause['include_children'] : true,
+				);
+
+				// A portfolio area filters by one taxonomy.
+				if ( count( $tax_query ) >= 5 ) {
+					break;
+				}
+			}
+
+			if ( array_diff( array_keys( $tax_query ), array( 'relation' ) ) ) {
+				$clean['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The portfolio's own category filter.
+			}
+		}
+
+		return $clean;
+	}
+}
+
 /**
  * Processing data query for load more
  *
@@ -71,11 +190,12 @@ function sight_portfolio_load_more_query_data( $method = 'get', $data = array() 
 			continue;
 		}
 		if ( 'init' === $method ) {
-			$wp_query->$variable = $data[ $variable ];
+			$wp_query->$variable = (bool) $data[ $variable ];
 		}
 	}
 
 	if ( 'get' === $method ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public hook name since 1.0.0, kept for existing customizations.
 		$output = apply_filters( 'ajax_query_args', $output );
 	}
 
@@ -93,11 +213,12 @@ function sight_portfolio_get_load_more_args( $data, $attributes = false, $option
 	// Ajax Type.
 	$ajax_type = version_compare( get_bloginfo( 'version' ), '4.7', '>=' ) ? 'ajax_restapi' : 'ajax';
 
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Public hook name since 1.0.0, kept for existing customizations.
 	$ajax_type = apply_filters( 'ajax_load_more_method', $ajax_type );
 
 	$args = array(
 		'type'            => $ajax_type,
-		'nonce'           => wp_create_nonce(),
+		'nonce'           => wp_create_nonce( 'sight_load_more' ),
 		'url'             => admin_url( 'admin-ajax.php' ),
 		'rest_url'        => esc_url( get_rest_url( null, '/sight/v1/portfolio-more-posts' ) ),
 		'posts_per_page'  => get_query_var( 'posts_per_page' ),
@@ -171,43 +292,62 @@ function sight_portfolio_load_more_posts() {
 		'query_data'     => array(),
 	);
 
-	if ( wp_doing_ajax() ) {
-		check_ajax_referer();
+	// Pages printed before Sight 1.1.9, still served from page caches, carry a nonce for the default action.
+	if ( wp_doing_ajax() && false === check_ajax_referer( 'sight_load_more', false, false ) && false === check_ajax_referer( -1, false, false ) ) {
+		wp_die( '-1', 403 );
 	}
 
+	// Read the request.
+	$page           = isset( $_POST['page'] ) ? absint( wp_unslash( $_POST['page'] ) ) : 0;
+	$posts_per_page = isset( $_POST['posts_per_page'] ) ? absint( wp_unslash( $_POST['posts_per_page'] ) ) : 0;
+	$query_data     = isset( $_POST['query_data'] ) ? sanitize_text_field( wp_unslash( $_POST['query_data'] ) ) : '';
+	$attributes_raw = isset( $_POST['attributes'] ) ? sanitize_text_field( wp_unslash( $_POST['attributes'] ) ) : '';
+	$options_raw    = isset( $_POST['options'] ) ? sanitize_text_field( wp_unslash( $_POST['options'] ) ) : '';
+
 	// Set response values of ajax query.
-	$page = isset( $_POST['page'] ) ? sanitize_key( wp_unslash( $_POST['page'] ) ) : '';
 	if ( $page ) {
 		$response['page'] = $page;
 	}
 
-	$posts_per_page = isset( $_POST['posts_per_page'] ) ? sanitize_key( wp_unslash( $_POST['posts_per_page'] ) ) : '';
+	// The block and the widget show at most 100 items per page.
 	if ( $posts_per_page ) {
-		$response['posts_per_page'] = $posts_per_page;
+		$response['posts_per_page'] = min( $posts_per_page, 100 );
 	}
 
-	$query_data = isset( $_POST['query_data'] ) ? sanitize_text_field( wp_unslash( $_POST['query_data'] ) ) : '';
 	if ( $query_data ) {
 		$response['query_data'] = map_deep( (array) json_decode( $query_data, true ), 'sanitize_text_field' );
 	}
 
-	$attributes_raw = isset( $_POST['attributes'] ) ? sanitize_text_field( wp_unslash( $_POST['attributes'] ) ) : '';
 	if ( $attributes_raw ) {
 		$response['attributes'] = map_deep( (array) json_decode( $attributes_raw, true ), 'sanitize_text_field' );
 	}
 
-	$options_raw = isset( $_POST['options'] ) ? sanitize_text_field( wp_unslash( $_POST['options'] ) ) : '';
 	if ( $options_raw ) {
 		$response['options'] = map_deep( (array) json_decode( $options_raw, true ), 'sanitize_text_field' );
 	}
 
+	// Keep only the query vars a portfolio area sets.
+	$clean_vars = sight_portfolio_load_more_clean_query_vars( isset( $response['query_data']['query_vars'] ) ? $response['query_data']['query_vars'] : array() );
+
+	if ( false === $clean_vars ) {
+		return array(
+			'posts_end' => true,
+			'content'   => '',
+		);
+	}
+
+	$response['query_data']['query_vars'] = $clean_vars;
+
 	// Set Query Vars.
 	$query_vars = array_merge(
-		(array) ( isset( $response['query_data']['query_vars'] ) ? $response['query_data']['query_vars'] : array() ),
+		$clean_vars,
 		array(
 			'is_sight_query' => true,
 			'paged'          => (int) $response['page'],
 			'posts_per_page' => (int) $response['posts_per_page'],
+			// What the page itself lists. On admin-ajax, an admin context, WP_Query would add drafts.
+			'post_status'    => sight_portfolio_post_statuses(),
+			'perm'           => 'readable',
 		)
 	);
 
@@ -225,6 +365,7 @@ function sight_portfolio_load_more_posts() {
 	$terms = isset( $_POST['terms'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['terms'] ) ) : array();
 
 	if ( $terms ) {
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- The portfolio's category filter: one taxonomy, by slug.
 		$query_vars['tax_query'] = array();
 
 		$query_vars['tax_query'][] = array(
@@ -234,6 +375,7 @@ function sight_portfolio_load_more_posts() {
 		);
 
 		$query_vars['tax_query']['relation'] = 'AND';
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 	}
 
 	$the_query = new WP_Query( $query_vars );
@@ -295,8 +437,10 @@ function sight_portfolio_load_more_posts() {
  */
 function sight_portfolio_ajax_load_more() {
 
-	// Check Nonce.
-	check_ajax_referer();
+	// Check Nonce. Pages printed before Sight 1.1.9, still served from page caches, carry a nonce for the default action.
+	if ( false === check_ajax_referer( 'sight_load_more', false, false ) && false === check_ajax_referer( -1, false, false ) ) {
+		wp_die( '-1', 403 );
+	}
 
 	// Flag the legacy admin-ajax context so entries can add the request-only class.
 	sight_doing_ajax_load_more( true );
@@ -340,9 +484,8 @@ function sight_portfolio_register_more_posts_route() {
 		array(
 			'methods'             => WP_REST_Server::CREATABLE,
 			'callback'            => 'sight_portfolio_more_posts_restapi',
-			'permission_callback' => function() {
-				return true;
-			},
+			// Public and read-only, like the page it serves: the handler rebuilds the query from the allowed vars.
+			'permission_callback' => '__return_true',
 		)
 	);
 }

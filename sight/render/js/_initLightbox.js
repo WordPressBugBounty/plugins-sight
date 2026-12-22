@@ -64,18 +64,22 @@ import {
 				image: {
 					titleSrc: function( item ) {
 						let entry = item.el.closest( '.sight-portfolio-entry' );
+						let text;
 
 						if ( $( entry ).hasClass( 'sight-portfolio-entry-custom' ) ) {
 
-							return $( entry ).find( '.sight-portfolio-entry__caption' ).text();
+							text = $( entry ).find( '.sight-portfolio-entry__caption' ).text();
 
 						} else if ( $( entry ).hasClass( 'sight-portfolio-entry-post' ) ) {
 
-							return $( entry ).find( '.sight-portfolio-entry__caption' ).text();
+							text = $( entry ).find( '.sight-portfolio-entry__caption' ).text();
 
 						} else {
-							return $( entry ).find( '.sight-portfolio-entry__heading' ).text();
+							text = $( entry ).find( '.sight-portfolio-entry__heading' ).text();
 						}
+
+						// The lightbox inserts the title as HTML: pass it the text escaped.
+						return $( '<div>' ).text( text ).html();
 					}
 				},
 			} );

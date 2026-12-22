@@ -23,9 +23,7 @@ class Sight_Elementor_Helper {
 	 */
 	public function __construct() {
 		add_action( 'wp_ajax_handler_custom_posts', array( $this, 'handler_custom_posts' ) );
-		add_action( 'wp_ajax_nopriv_handler_custom_posts', array( $this, 'handler_custom_posts' ) );
 		add_action( 'wp_ajax_handler_post_title', array( $this, 'handler_post_title' ) );
-		add_action( 'wp_ajax_nopriv_handler_post_title', array( $this, 'handler_post_title' ) );
 	}
 
 	/**

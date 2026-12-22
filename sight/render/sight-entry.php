@@ -216,7 +216,7 @@ if ( ! class_exists( 'Sight_Entry' ) ) {
 			if ( 'categories' === $this->source ) {
 				$this->object_link = get_term_link( $this->object_id );
 
-				if ( empty( sight_is_archive() ) ) {
+				if ( ! sight_is_archive() ) {
 					$this->object_link = null;
 				}
 			}
@@ -339,7 +339,9 @@ if ( ! class_exists( 'Sight_Entry' ) ) {
 				return;
 			}
 
-			if ( isset( $this->attributes['typography_heading_tag'] ) && $this->attributes['typography_heading_tag'] ) {
+			$allowed_tags = array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'div', 'span' );
+
+			if ( isset( $this->attributes['typography_heading_tag'] ) && in_array( $this->attributes['typography_heading_tag'], $allowed_tags, true ) ) {
 				$this->attachment_title_tag = $this->attributes['typography_heading_tag'];
 			}
 		}
@@ -364,10 +366,10 @@ if ( ! class_exists( 'Sight_Entry' ) ) {
 							$link = get_term_link( $term );
 
 							if ( ! is_wp_error( $link ) ) {
-								$terms_list[] = '<a class="sight-portfolio-meta-item" href="' . esc_url( $link ) . '" rel="tag">' . $term->name . '</a>';
+								$terms_list[] = '<a class="sight-portfolio-meta-item" href="' . esc_url( $link ) . '" rel="tag">' . esc_html( $term->name ) . '</a>';
 							}
 						} else {
-							$terms_list[] = '<span class="sight-portfolio-meta-item">' . $term->name . '</span>';
+							$terms_list[] = '<span class="sight-portfolio-meta-item">' . esc_html( $term->name ) . '</span>';
 						}
 					}
 
@@ -500,7 +502,7 @@ if ( ! class_exists( 'Sight_Entry' ) ) {
 				}
 			}
 
-			call_user_func( 'printf', 'class="%s"', join( ' ', $classes ) );
+			call_user_func( 'printf', 'class="%s"', esc_attr( join( ' ', $classes ) ) );
 		}
 
 		/**
@@ -524,7 +526,7 @@ if ( ! class_exists( 'Sight_Entry' ) ) {
 			// Set individual class.
 			$classes[] = 'sight-portfolio-entry-outer';
 
-			call_user_func( 'printf', 'class="%s"', join( ' ', $classes ) );
+			call_user_func( 'printf', 'class="%s"', esc_attr( join( ' ', $classes ) ) );
 		}
 
 		/**

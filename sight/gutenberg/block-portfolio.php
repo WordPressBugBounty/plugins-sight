@@ -23,7 +23,6 @@ class Sight_Block_Portfolio {
 	public function __construct() {
 		add_action( 'init', array( $this, 'block_register' ) );
 		add_action( 'wp_ajax_sight_render_thumbnail', array( $this, 'sight_render_thumbnail' ) );
-		add_action( 'wp_ajax_nopriv_sight_render_thumbnail', array( $this, 'sight_render_thumbnail' ) );
 	}
 
 	/**
@@ -630,20 +629,26 @@ class Sight_Block_Portfolio {
 
 	/**
 	 * Render thumbnail.
+	 *
+	 * Redirects to the thumbnail of an image, for the image list of the block in the editor.
+	 * Read-only: it changes nothing, so it needs no nonce; it is shown to people who can edit posts or pages.
 	 */
 	public function sight_render_thumbnail() {
-		wp_verify_nonce( null );
-
-		if ( isset( $_GET['image_id'] ) ) { // Input var ok.
-			$image_id = sanitize_text_field( wp_unslash( $_GET['image_id'] ) ); // Input var ok.
-
-			$image_url = wp_get_attachment_image_url( $image_id, 'thumbnail' );
-
-			if ( $image_url ) {
-				header( 'Location: ' . $image_url );
-			}
+		if ( ! current_user_can( 'edit_posts' ) && ! current_user_can( 'edit_pages' ) ) {
+			wp_die( '', '', array( 'response' => 403 ) );
 		}
-		die();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only image redirect, see above.
+		$image_id = isset( $_GET['image_id'] ) ? absint( wp_unslash( $_GET['image_id'] ) ) : 0;
+
+		$image_url = $image_id && sight_user_can_see_attachment( $image_id ) ? wp_get_attachment_image_url( $image_id, 'thumbnail' ) : false;
+
+		if ( $image_url ) {
+			// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- The site's own attachment URL, which may be on a CDN host.
+			wp_redirect( $image_url );
+		}
+
+		exit;
 	}
 }
 

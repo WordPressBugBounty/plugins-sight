@@ -25,12 +25,23 @@ if ( ! function_exists( 'sight_render_handler_projects' ) ) {
 	function sight_render_handler_projects( $attributes, $options ) {
 		$class_name = sight_portfolio_area_classes( $attributes, $options );
 
+		// List only a post type the site shows to visitors, as the block and the widget offer.
+		if ( ! isset( $attributes['projects_filter_post_type'] ) || ! sight_is_portfolio_post_type( $attributes['projects_filter_post_type'] ) ) {
+			$attributes['projects_filter_post_type'] = 'sight-projects';
+		}
+
 		// Args Query.
 		$args_query = array(
 			'post_type'           => $attributes['projects_filter_post_type'],
 			'ignore_sticky_posts' => true,
 			'posts_per_page'      => $attributes['number_items'],
 		);
+
+		// In an admin context, such as the Elementor editor, list what the front end lists, not drafts.
+		if ( is_admin() ) {
+			$args_query['post_status'] = sight_portfolio_post_statuses();
+			$args_query['perm']        = 'readable';
+		}
 
 		// Filter Categories.
 		if ( 'sight-projects' === $attributes['projects_filter_post_type'] ) {
